@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pagewright — screenshot in, frontend out</title>
+    <meta name="description" content="Drop a screenshot of any website and get back a self-contained HTML page that reproduces it." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <rect x="1" y="1" width="26" height="26" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+          <path d="M14 1v26" stroke="currentColor" stroke-width="1.6" />
+          <rect x="14" y="1" width="13" height="26" rx="2.5" fill="currentColor" opacity="0.16" />
+        </svg>
+        <h1 class="wordmark">Pagewright</h1>
+      </div>
+      <p class="tagline">Screenshot in. Frontend out.</p>
+      <p class="model-status" id="modelStatus" data-state="checking">Checking model…</p>
+    </header>
+
+    <main class="workspace">
+      <section class="rail" aria-label="Reference and direction">
+        <ol class="steps" id="steps">
+          <li data-step="reference" data-active="true"><span>1</span>Reference</li>
+          <li data-step="direction"><span>2</span>Direction</li>
+          <li data-step="rebuild"><span>3</span>Rebuild</li>
+        </ol>
+
+        <div class="field">
+          <div class="field-head">
+            <h2>Reference</h2>
+            <button class="link-button" id="clearImage" type="button" hidden>Remove</button>
+          </div>
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Choose a screenshot">
+            <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" hidden />
+            <svg class="dropzone-icon" viewBox="0 0 40 40" aria-hidden="true">
+              <rect x="4" y="7" width="32" height="26" rx="2" stroke="currentColor" stroke-width="1.5" fill="none" />
+              <path d="M4 14h32" stroke="currentColor" stroke-width="1.5" />
+              <circle cx="8.5" cy="10.5" r="1.2" fill="currentColor" />
+              <path d="M14 27l6-7 5 5.5 3-2.5 4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linejoin="round" />
+            </svg>
+            <p class="dropzone-title">Drop a screenshot</p>
+            <p class="dropzone-hint">or click to choose a file · paste with ⌘V</p>
+          </div>
+
+          <figure class="thumb" id="thumb" hidden>
+            <img id="thumbImage" alt="Reference screenshot" />
+            <figcaption>
+              <span id="thumbName">screenshot.png</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="field">
+          <label class="field-head" for="direction">
+            <h2>Direction <span class="optional">optional</span></h2>
+          </label>
+          <textarea
+            id="direction"
+            rows="3"
+            maxlength="1200"
+            placeholder="What to keep or change. “Just the hero and nav.” “Same layout, dark palette.”"
+          ></textarea>
+        </div>
+
+        <button class="primary" id="generate" type="button" disabled>Rebuild this page</button>
+        <p class="notice" id="notice" hidden></p>
+        <p class="fineprint" id="fineprint">
+          The screenshot is sent to a vision model, which writes one self-contained HTML file. Nothing is stored.
+        </p>
+      </section>
+
+      <section class="stage" aria-label="Result">
+        <div class="stage-bar">
+          <div class="tabs" role="tablist" aria-label="Result view">
+            <button role="tab" data-view="compare" aria-selected="true" disabled>Compare</button>
+            <button role="tab" data-view="preview" aria-selected="false" disabled>Preview</button>
+            <button role="tab" data-view="code" aria-selected="false" disabled>Code</button>
+          </div>
+          <div class="actions">
+            <button class="ghost" id="copy" type="button" disabled>Copy HTML</button>
+            <button class="ghost" id="download" type="button" disabled>Download</button>
+            <button class="ghost" id="openTab" type="button" disabled>Open in tab</button>
+          </div>
+        </div>
+
+        <div class="viewport" id="viewport">
+          <div class="empty" id="empty">
+            <p class="empty-kicker">The light table is empty</p>
+            <p class="empty-line">
+              Add a screenshot of any site on the left. Pagewright reads its grid, type scale and palette, then writes the
+              HTML and CSS to rebuild it — one file, no dependencies.
+            </p>
+            <ul class="empty-list">
+              <li>Screenshot a page from your browser at any width.</li>
+              <li>Add a direction if you want a section, a theme or a change.</li>
+              <li>Compare the rebuild against the original, half and half.</li>
+            </ul>
+          </div>
+
+          <div class="compare" id="compare" hidden>
+            <iframe id="render" title="Rebuilt page preview" sandbox="allow-scripts allow-forms allow-popups"></iframe>
+            <div class="reference-layer" id="referenceLayer">
+              <img id="referenceImage" alt="" />
+            </div>
+            <div class="split" id="split" role="slider" tabindex="0" aria-label="Compare position" aria-valuemin="8" aria-valuemax="92" aria-valuenow="50">
+              <span class="split-knob" aria-hidden="true"></span>
+            </div>
+            <span class="tag tag-left">reference</span>
+            <span class="tag tag-right">rebuild</span>
+          </div>
+
+          <pre class="code" id="code" hidden><code id="codeBody"></code></pre>
+
+          <div class="progress" id="progress" hidden>
+            <div class="progress-inner">
+              <p class="progress-stage" id="progressStage">Reading the layout</p>
+              <div class="progress-bar"><span></span></div>
+              <p class="progress-note" id="progressNote">Usually 20–60 seconds for a full page.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-foot" id="stageFoot">
+          <span id="metaLeft">Ready when you are.</span>
+          <span id="metaRight"></span>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

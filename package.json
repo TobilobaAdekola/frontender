@@ -1,0 +1,14 @@
+{
+  "name": "pagewright",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Turns a screenshot of a website into a coded frontend.",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
